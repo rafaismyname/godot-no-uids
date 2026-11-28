@@ -1,7 +1,11 @@
 name: Build Godot No-UID (Termux)
 
 # Reusable: called by build_no_uid.yml and manual_build.yml. Can also be run
-# on its own to produce a Termux binary as a workflow artifact.
+# on its own to produce the Termux .deb as a workflow artifact.
+#
+# Builds Termux's official `godot` package (termux/termux-packages) with the
+# No-UID patch added, using Termux's own package builder. See
+# scripts/prepare_termux_package.sh.
 on:
   workflow_call:
     inputs:
@@ -21,28 +25,37 @@ permissions:
 
 jobs:
   build-termux:
-    # Native arm64 runner: the Termux image is aarch64, so no emulation needed.
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - name: Checkout build scripts
         uses: actions/checkout@v4
 
-      - name: Build inside Termux
+      - name: Checkout termux-packages
+        uses: actions/checkout@v4
+        with:
+          repository: termux/termux-packages
+          path: termux-packages
+
+      - name: Add No-UID package
+        run: ./scripts/prepare_termux_package.sh "${{ inputs.version }}" termux-packages
+
+      - name: Start builder and free disk space
+        # Same as termux-packages CI: start the builder container first so its
+        # image survives, then strip the runner of tools a Godot build doesn't need.
+        working-directory: termux-packages
         run: |
-          mkdir -p out
-          # The container user differs from the runner user, so open up the
-          # output dir instead of trying to match uids.
-          chmod 777 out
-          docker run --rm \
-            -v "$PWD/scripts/build_termux.sh:/build_termux.sh:ro" \
-            -v "$PWD/out:/out" \
-            termux/termux-docker:aarch64 \
-            bash /build_termux.sh "${{ inputs.version }}" /out
+          ./scripts/run-docker.sh true
+          ./scripts/free-space.sh
+
+      - name: Build package
+        working-directory: termux-packages
+        # -I pulls dependencies prebuilt from the Termux repo instead of building them.
+        run: ./scripts/run-docker.sh ./build-package.sh -I -a aarch64 godot-nouid
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Termux-build
-          path: out/godot-*
+          path: termux-packages/output/godot-nouid_*.deb
           if-no-files-found: error

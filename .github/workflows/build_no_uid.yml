@@ -183,7 +183,7 @@ jobs:
             godot-*
             godot.macos.editor.zip
 
-  # Experimental: native Termux (Android aarch64) build. Not part of the
+  # Experimental: Termux (Android aarch64) .deb build. Not part of the
   # matrix above, and a failure here must not block the other platforms.
   build-termux:
     needs: check-version

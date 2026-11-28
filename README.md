@@ -39,14 +39,15 @@ See the [tap repository](https://github.com/rafaismyname/homebrew-godot-no-uids)
 
 ### Android (Termux)
 
-Experimental, X11 only (use [Termux:X11](https://github.com/termux/termux-x11)). One line installs the
-dependencies and the latest release as `godot-nouid`:
+Experimental, X11 only (use [Termux:X11](https://github.com/termux/termux-x11)). This is Termux's own
+`godot` package with the No-UID patch on top. apt pulls in the dependencies, and the package replaces
+the stock `godot` if you have it installed:
 
 ```bash
-pkg install -y x11-repo && pkg install -y brotli ca-certificates fontconfig freetype glu libandroid-execinfo libc++ libenet libgraphite libjpeg-turbo libogg libtheora libvorbis libvpx libwebp libwslay libxcursor libxi libxinerama libxkbcommon libxrandr mbedtls miniupnpc opengl opusfile pcre2 pulseaudio sdl3 speechd zlib zstd curl && curl -fL "$(curl -fsS https://api.github.com/repos/rafaismyname/godot-no-uids/releases/latest | grep -o 'https://[^"]*Termux-aarch64')" -o $PREFIX/bin/godot-nouid && chmod +x $PREFIX/bin/godot-nouid
+pkg install -y x11-repo && curl -fLo $TMPDIR/godot-nouid.deb "$(curl -fsS https://api.github.com/repos/rafaismyname/godot-no-uids/releases/latest | grep -o 'https://[^"]*_aarch64\.deb')" && apt install -y $TMPDIR/godot-nouid.deb
 ```
 
-To build it yourself (slow: hours on a phone), run [`scripts/build_termux.sh`](scripts/build_termux.sh) inside Termux.
+Run it as `godot` (`godot-nouid` also works).
 
 ### Manual Download
 
@@ -84,9 +85,9 @@ upstream release tag, applies the patch, and compiles.
 | --- | --- |
 | [`.github/workflows/build_no_uid.yml`](.github/workflows/build_no_uid.yml) | Daily check for a new Godot stable release; builds and publishes it |
 | [`.github/workflows/manual_build.yml`](.github/workflows/manual_build.yml) | Build a specific version on demand |
-| [`.github/workflows/build_termux.yml`](.github/workflows/build_termux.yml) | Termux (Android aarch64) build, called by both workflows above; optional, never blocks a release |
+| [`.github/workflows/build_termux.yml`](.github/workflows/build_termux.yml) | Termux (Android aarch64) `.deb`, built from Termux's official recipe; called by both workflows above, optional, never blocks a release |
 | [`.github/workflows/update_homebrew_tap.yml`](.github/workflows/update_homebrew_tap.yml) | Publishes each release to the Homebrew tap |
-| [`scripts/build_termux.sh`](scripts/build_termux.sh) | Builds the patched editor natively in Termux (used by `build_termux.yml`) |
+| [`scripts/prepare_termux_package.sh`](scripts/prepare_termux_package.sh) | Adds a `godot-nouid` package to a termux-packages checkout: the official `godot` recipe plus the No-UID patch (used by `build_termux.yml`) |
 | [`scripts/clean_uids.sh`](scripts/clean_uids.sh) | Standalone UID cleanup utility for existing projects |
 
 `LICENSE.txt` and `COPYRIGHT.txt` are Godot's, retained because the published binaries are builds of Godot.
