@@ -105,7 +105,9 @@ jobs:
           curl -L https://github.com/godotengine/godot/pull/100973.diff > no_uid.patch
           
           echo "Applying patch..."
-          git apply no_uid.patch
+          # Docs-only hunks (doc/classes/*.xml) drift between Godot releases and
+          # break the apply; they have no effect on the binary, so skip them.
+          git apply --exclude='doc/*' no_uid.patch
           
           echo "Forcing default to FALSE..."
           # Target file: editor/register_editor_types.cpp
