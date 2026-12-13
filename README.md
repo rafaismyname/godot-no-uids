@@ -10,20 +10,20 @@
 
 ## 📥 Installation
 
+The Homebrew commands use full names on purpose: that is what tells Homebrew to trust this third-party package.
+
 ### macOS (Homebrew)
 
 The easiest way to install on macOS is via Homebrew:
 
 ```bash
-brew tap rafaismyname/godot-no-uids
-brew install --cask godot-no-uids
+brew install --cask rafaismyname/godot-no-uids/godot-no-uids
 ```
 
 ### Linux (Homebrew)
 
 ```bash
-brew tap rafaismyname/godot-no-uids
-brew install godot-no-uids
+brew install rafaismyname/godot-no-uids/godot-no-uids
 ```
 
 ### A specific version
@@ -31,8 +31,8 @@ brew install godot-no-uids
 Every published release stays installable, side by side:
 
 ```bash
-brew install --cask godot-no-uids@4.6.2   # macOS
-brew install godot-no-uids@4.6.2          # Linux
+brew install --cask rafaismyname/godot-no-uids/godot-no-uids@4.6.2   # macOS
+brew install rafaismyname/godot-no-uids/godot-no-uids@4.6.2          # Linux
 ```
 
 See the [tap repository](https://github.com/rafaismyname/homebrew-godot-no-uids) for the full list.
