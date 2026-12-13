@@ -99,6 +99,9 @@ jobs:
           rm -rf "$TAP_PATH"
           mv "$GITHUB_WORKSPACE/tap" "$TAP_PATH"
           echo "TAP_PATH=$TAP_PATH" >> "$GITHUB_ENV"
+          # Homebrew 6+ refuses to load third-party taps until trusted. This is
+          # our own tap on a throwaway runner.
+          brew trust rafaismyname/godot-no-uids
 
       - name: Generate cask/formula files
         env:
