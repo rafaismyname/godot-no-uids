@@ -15,28 +15,29 @@ jobs:
       should_build: ${{ steps.check.outputs.should_build }}
       version: ${{ steps.check.outputs.version }}
     steps:
-      # No checkout needed: this job only queries the GitHub API over curl.
+      # No checkout needed: this job only queries the GitHub API.
       - name: Check Upstream Version
         id: check
+        env:
+          # Authenticated: anonymous API calls from shared runners get
+          # rate-limited, which yields a version of "null".
+          GH_TOKEN: ${{ github.token }}
         run: |
-          # Fetch latest stable tag from Godot
-          LATEST_TAG=$(curl -s https://api.github.com/repos/godotengine/godot/releases/latest | jq -r .tag_name)
+          LATEST_TAG=$(gh api repos/godotengine/godot/releases/latest --jq .tag_name)
+          if [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" = "null" ]; then
+            echo "::error::Could not determine the latest upstream Godot tag"
+            exit 1
+          fi
           echo "Latest Upstream Tag: $LATEST_TAG"
-          
+          echo "version=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+
           # Check if we already have a release for this tag
-          HTTP_CODE=$(curl -o /dev/null -s -w "%{http_code}\n" https://api.github.com/repos/${{ github.repository }}/releases/tags/$LATEST_TAG-nouid)
-          
-          if [ "$HTTP_CODE" == "404" ]; then
-            echo "New version detected!"
-            echo "should_build=true" >> $GITHUB_OUTPUT
-            echo "version=$LATEST_TAG" >> $GITHUB_OUTPUT
-            
-            # Create the release draft now so other jobs can upload to it? 
-            # Or just wait until end. We'll wait.
-          else
+          if gh release view "$LATEST_TAG-nouid" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             echo "Version $LATEST_TAG-nouid already exists. Skipping."
-            echo "should_build=false" >> $GITHUB_OUTPUT
-            echo "version=$LATEST_TAG" >> $GITHUB_OUTPUT
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New version detected!"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
           fi
 
   build:
