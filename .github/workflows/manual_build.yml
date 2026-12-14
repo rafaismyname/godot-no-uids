@@ -213,6 +213,8 @@ jobs:
 
   update-tap:
     needs: [check-release, release]
+    # Without this, a failed optional Termux build would skip the tap update too.
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     uses: ./.github/workflows/update_homebrew_tap.yml
     with:
       tag: ${{ needs.check-release.outputs.version }}-nouid
