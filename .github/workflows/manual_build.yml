@@ -83,6 +83,16 @@ jobs:
             libxinerama-dev libgl1-mesa-dev libglu-dev libasound2-dev libpulse-dev \
             libudev-dev libxi-dev libxrandr-dev libwayland-dev
 
+      - name: Install Windows Build Dependencies (D3D12 + AccessKit)
+        if: matrix.platform == 'windows'
+        # bash, to match the build step's shell (see build_no_uid.yml). Older
+        # Godot versions don't ship every installer script, hence the checks.
+        shell: bash
+        run: |
+          for script in install_d3d12_sdk_windows.py install_accesskit.py; do
+            if [ -f "misc/scripts/$script" ]; then python "misc/scripts/$script"; fi
+          done
+
       - name: Apply No-UID Patch
         shell: bash
         run: |
@@ -190,6 +200,16 @@ jobs:
           files: |
             godot-*
             *.zip
+
+      # Publishing an older version would otherwise take over the "Latest" badge.
+      - name: Keep the newest version marked as Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          NEWEST=$(gh release list --limit 200 --json tagName --jq '.[].tagName' \
+            | sed -n 's/-stable-nouid$//p' | sort -V | tail -n 1)
+          gh release edit "$NEWEST-stable-nouid" --latest
 
   update-tap:
     needs: [check-release, release]
